@@ -6,7 +6,17 @@ use App\Enums\TipoMantencion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $equipment_id
+ * @property TipoMantencion $tipo
+ * @property Carbon|null $fecha
+ * @property float $horometro
+ * @property int $costo_clp
+ * @property string $descripcion
+ */
 class Maintenance extends Model
 {
     use HasFactory;

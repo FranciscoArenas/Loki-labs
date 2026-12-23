@@ -25,17 +25,18 @@ class EquipmentReportService
             ->selectRaw('COALESCE(SUM(monto_clp), 0) as gasto_combustible_clp')
             ->selectRaw('MIN(horometro) as horometro_min')
             ->selectRaw('MAX(horometro) as horometro_max')
+            ->toBase()
             ->first();
 
         $maintenanceTotalClp = (int) $equipment->maintenances()
             ->whereBetween('fecha', [$fromDateTime->toDateString(), $toDateTime->toDateString()])
             ->sum('costo_clp');
 
-        $litrosTotales = round((float) ($fuelAggregates?->litros_totales ?? 0.0), 2);
-        $gastoCombustibleClp = (int) ($fuelAggregates?->gasto_combustible_clp ?? 0);
+        $litrosTotales = round((float) ($fuelAggregates->litros_totales ?? 0.0), 2);
+        $gastoCombustibleClp = (int) ($fuelAggregates->gasto_combustible_clp ?? 0);
 
-        $horometroMin = $fuelAggregates?->horometro_min !== null ? (float) $fuelAggregates->horometro_min : null;
-        $horometroMax = $fuelAggregates?->horometro_max !== null ? (float) $fuelAggregates->horometro_max : null;
+        $horometroMin = isset($fuelAggregates->horometro_min) ? (float) $fuelAggregates->horometro_min : null;
+        $horometroMax = isset($fuelAggregates->horometro_max) ? (float) $fuelAggregates->horometro_max : null;
 
         $horasUso = ($horometroMin !== null && $horometroMax !== null)
             ? max(0.0, round($horometroMax - $horometroMin, 2))

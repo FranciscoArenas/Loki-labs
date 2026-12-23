@@ -8,6 +8,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property string $codigo_interno
+ * @property TipoEquipo $tipo
+ * @property string|null $patente
+ * @property string $marca
+ * @property string $modelo
+ * @property float $horometro_actual
+ * @property EstadoEquipo $estado
+ */
 class Equipment extends Model
 {
     use HasFactory;
