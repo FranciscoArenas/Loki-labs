@@ -31,7 +31,7 @@ async function loadReport() {
         report.value = await fetchEquipmentReport(
             selectedEquipmentId.value,
             desde.value,
-            hasta.value
+            hasta.value,
         );
     } catch (error) {
         errorMessage.value =
@@ -126,9 +126,7 @@ onMounted(async () => {
         <div v-if="report" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="rounded-lg bg-slate-50 border border-slate-200 p-4">
                 <p class="text-xs font-medium text-slate-500 uppercase">Litros totales</p>
-                <p class="mt-1 text-2xl font-bold text-slate-900">
-                    {{ report.litros_totales }} L
-                </p>
+                <p class="mt-1 text-2xl font-bold text-slate-900">{{ report.litros_totales }} L</p>
             </div>
 
             <div class="rounded-lg bg-slate-50 border border-slate-200 p-4">

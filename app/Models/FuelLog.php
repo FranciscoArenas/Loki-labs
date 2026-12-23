@@ -5,7 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $equipment_id
+ * @property Carbon|null $fecha_hora
+ * @property float $litros
+ * @property int $monto_clp
+ * @property float $horometro
+ */
 class FuelLog extends Model
 {
     use HasFactory;
