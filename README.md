@@ -1,59 +1,156 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ConstrucKIT
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST y panel web para el control de flota, consumo de combustible, mantenciones y alertas preventivas (>250h) de maquinaria en faena.
 
-## About Laravel
+Construido con **Laravel 12 (PHP 8.4)**, **MySQL 8**, **Vue 3 (Vite)**, **Docker Compose**, **SonarQube** y despliegue del frontend estático a **Google Cloud Storage (GCS)** mediante GitHub Actions.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requisitos previos
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Docker Desktop (con Docker Compose v2)
+- Git
 
-## Learning Laravel
+No requiere instalar PHP, Composer, Node.js ni MySQL de forma local.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Instalación y puesta en marcha
 
-## Laravel Sponsors
+```bash
+git clone <url-del-repositorio>
+cd constructkit
+./setup.sh --build
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+El script crea `.env` desde `.env.example` (ya configurado para Docker con `DB_HOST=mysql`), construye las imágenes, levanta `app`, `nginx` y `mysql`, instala dependencias, ejecuta migraciones con datos de prueba y compila el frontend.
 
-### Premium Partners
+- **Aplicación web**: `http://localhost:8000`
+- **API base**: `http://localhost:8000/api`
+- **Usuario demo**: `admin@construckit.cl` / `password`
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### Comandos útiles
 
-## Contributing
+| Comando | Descripción |
+| :--- | :--- |
+| `./setup.sh --up` | Levanta `app`, `nginx` y `mysql` |
+| `./setup.sh --down` | Detiene los contenedores |
+| `./setup.sh --seed` | Ejecuta migraciones y seeders |
+| `./setup.sh --test` | Ejecuta Pint, PHPStan, PHPUnit, ESLint y Prettier |
+| `./setup.sh --sonar` | Levanta SonarQube Community (perfil opcional) |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Uso de la API
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Todos los endpoints de negocio requieren autenticación con Bearer Token (Laravel Sanctum), excepto `POST /api/auth/login`.
 
-## Security Vulnerabilities
+| Método | Endpoint | Descripción |
+| :--- | :--- | :--- |
+| `POST` | `/api/auth/login` | Inicia sesión y entrega token Bearer |
+| `POST` | `/api/auth/logout` | Revoca el token actual |
+| `GET` | `/api/auth/me` | Devuelve el usuario autenticado |
+| `GET/POST` | `/api/equipments` | Lista o crea equipos |
+| `GET/PUT/DELETE` | `/api/equipments/{id}` | Consulta, actualiza o elimina un equipo |
+| `POST` | `/api/equipments/{id}/fuel-logs` | Registra carga de combustible |
+| `POST` | `/api/equipments/{id}/maintenances` | Registra mantención preventiva o correctiva |
+| `GET` | `/api/equipments/{id}/report?desde=...&hasta=...` | Reporte de litros, costos y rendimiento |
+| `GET` | `/api/equipments/preventive-alerts` | Equipos con >250h desde última preventiva |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Colección lista para importar: [ConstrucKIT.postman_collection.json](docs/postman/ConstrucKIT.postman_collection.json).
 
-## License
+### Ejemplos con `curl`
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+# Login
+TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@construckit.cl","password":"password"}' | jq -r '.token')
+
+# Listar y crear equipo
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/equipments
+
+curl -X POST http://localhost:8000/api/equipments \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"codigo_interno":"EXC-099","tipo":"excavadora","patente":null,"marca":"Caterpillar","modelo":"320D","horometro_actual":150,"estado":"operativo"}'
+
+# Registrar carga de combustible válida
+curl -X POST http://localhost:8000/api/equipments/1/fuel-logs \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"fecha_hora":"2026-12-23 10:00:00","litros":120.5,"monto_clp":138500,"horometro":1540}'
+
+# Rechazo HTTP 422 por horómetro menor al último registrado
+curl -i -X POST http://localhost:8000/api/equipments/1/fuel-logs \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"fecha_hora":"2026-12-23 11:00:00","litros":50,"monto_clp":57500,"horometro":900}'
+
+# Reporte por rango de fechas y alertas preventivas (>250h)
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8000/api/equipments/1/report?desde=2026-11-01&hasta=2026-12-31"
+
+curl -H "Authorization: Bearer $TOKEN" \
+  http://localhost:8000/api/equipments/preventive-alerts
+```
+
+---
+
+## Arquitectura y flujo
+
+- Diagrama: [constructkit-flujo-operacional.bpmn](docs/diagrams/constructkit-flujo-operacional.bpmn)
+
+```mermaid
+%%{init: {'theme': 'base', 'flowchart': {'rankSpacing': 60}, 'themeVariables': {'lineColor': '#5F6368', 'edgeLabelBackground': '#FFFFFF', 'textColor': '#202124'}}}%%
+flowchart TB
+    classDef actor fill:#E8F0FE,stroke:#4285F4,stroke-width:2px,color:#174EA6
+    classDef service fill:#FEF7E0,stroke:#FBBC04,stroke-width:2px,color:#B06000
+    classDef db fill:#E8F0FE,stroke:#1A73E8,stroke-width:2px,color:#174EA6
+    classDef ok fill:#E6F4EA,stroke:#34A853,stroke-width:2px,color:#137333
+    classDef err fill:#FCE8E6,stroke:#EA4335,stroke-width:2px,color:#C5221F
+
+    subgraph Flujo1["Flujo 1: Operación y Horómetro"]
+        direction LR
+        OP["Operador / Admin"]:::actor -->|"Sanctum + CRUD /equipments"| API1["API Laravel 12"]:::service
+        OP -->|"POST fuel-logs / maintenances"| API1
+        API1 -->|"DB::transaction + lockForUpdate()"| DB[("MySQL 8")]:::db
+        DB -->|"< último registrado"| ERR["HTTP 422 Rechazado"]:::err
+        DB -->|">= último (actualiza si > actual)"| OK["HTTP 201 Guardado"]:::ok
+    end
+
+    Flujo1 ~~~ Flujo2
+
+    subgraph Flujo2["Flujo 2 (Independiente): Reportes y Alertas"]
+        direction LR
+        JEFE["Jefe de Mantención (Vue 3 en GCS)"]:::actor -->|"GET report / preventive-alerts"| API2["API Laravel 12"]:::service
+        API2 -->|"Acumula > 250h desde últ. preventiva (o 0)"| ALERTA["Lista preventiva"]:::ok
+    end
+
+    style Flujo1 fill:#F8F9FA,stroke:#DADCE0,stroke-width:1.5px,color:#202124
+    style Flujo2 fill:#F8F9FA,stroke:#DADCE0,stroke-width:1.5px,color:#202124
+```
+
+---
+
+## Decisiones que tomé (y qué no alcancé a meter)
+
+- Dejé `patente` como opcional porque los camiones tienen, pero una excavadora o un generador no.
+- Si mandan una carga o mantención con el mismo horómetro que ya tiene el equipo (`==`), pasa sin problema (a veces cargan combustible y le hacen mantención en el mismo turno). Solo actualizo `horometro_actual` cuando sube (`>`). Si llega un número menor al último guardado, devuelvo 422. Todo va dentro de `DB::transaction` con `lockForUpdate()` para que dos requests al mismo tiempo no se pisen.
+- Cuando en el rango de fechas hay una sola carga o ninguna, la diferencia de horas da 0. Para no tirar división por cero ni mostrar un `0 L/h` mentiroso, el endpoint devuelve `null` y en Vue muestro "Sin variación".
+- En `/api/equipments/preventive-alerts`, si el equipo nunca tuvo una mantención preventiva, parto contando desde 0.
+
+---
+
+## Parte 2 - Preguntas cortas
+
+**1. Despliegue en Google Cloud**
+Subiría la API en un contenedor Docker (PHP-FPM + Nginx) en Cloud Run, conectada por IP privada (VPC Access) a Cloud SQL con MySQL 8. Las claves (`APP_KEY`, `DB_PASSWORD`, etc.) en Secret Manager, nada en el repo. Las migraciones las correría con un Cloud Run Job antes de mandar tráfico a la versión nueva. El build de Vue (`dist/`) en un bucket de GCS con Cloud CDN y Load Balancer HTTPS delante. Para respaldos: backups diarios automáticos en Cloud SQL con 30 días de retención y binlog encendido para *Point-in-Time Recovery*, más un `mysqldump` semanal a otro bucket de GCS por si acaso.
+
+**2. Incidente un lunes a las 8:00**
+Antes de tocar nada, le pregunto a un supervisor si le pasa solo a él (mala señal en obra, app desactualizada, caché) o a todo el equipo. Después pruebo `/up` y `/api/auth/login` con `curl` desde mi equipo para descartar DNS, SSL o red. Si la API no responde o tira 500, reviso los logs en Cloud Run, miro si hubo un deploy el viernes y chequeo conexiones y disco en Cloud SQL. En paralelo les aviso a los supervisores que ya estoy mirándolo y en cuánto les doy noticias. Si el corte empezó justo después de un deploy, vuelvo atrás a la revisión anterior en Cloud Run y recién después me pongo a buscar el bug en detalle.
+
+**3. Reporte de 15 segundos con 2 años de datos**
+Partiría corriendo `EXPLAIN ANALYZE` sobre la consulta real para ver dónde se está pegando el *full scan*. Casi siempre es una de dos: o PHP está trayendo miles de filas para sumarlas en memoria, o faltan índices compuestos. Pasar todo a `SUM`, `MIN` y `MAX` directo en MySQL usando los índices `(equipment_id, fecha_hora)` en `fuel_logs` y `(equipment_id, fecha)` en `maintenances` debería bajarlo bastante. Si aun así con varios años se pone lento, cacheo los rangos de fechas ya cerrados en Redis o armo una tabla de resúmenes diarios con un job en la noche.
+
+### 4. Priorización de soporte TI
+1. **Correo bloqueado**: lo atiendo primero porque suele tomar pocos minutos (reset de clave o desbloqueo en consola) y le confirmo apenas quede operativo.
+2. **Notebook que no enciende**: reviso cargador y batería por unos 10 minutos; si no arranca, le entrego un equipo de respaldo o acceso temporal en otro PC y le aviso que la revisión física queda para después.
+3. **Desarrollo con entrega hoy**: una vez resueltos esos dos puntos, retomo el desarrollo y le confirmo al solicitante la hora exacta de entrega.
