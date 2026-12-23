@@ -1,0 +1,30 @@
+repos:
+  - repo: local
+    hooks:
+      - id: laravel-pint
+        name: Laravel Pint (Docker)
+        entry: docker compose exec -T app ./vendor/bin/pint --test
+        language: system
+        types: [php]
+        pass_filenames: false
+
+      - id: phpstan
+        name: PHPStan / Larastan (Docker)
+        entry: docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=512M
+        language: system
+        types: [php]
+        pass_filenames: false
+
+      - id: eslint-vue
+        name: ESLint Vue (Docker)
+        entry: docker run --rm -v "${PWD}:/app" -w /app node:22.12.0-alpine3.21 npx eslint resources/js
+        language: system
+        files: ^resources/js/.*\.(js|vue)$
+        pass_filenames: false
+
+      - id: prettier-vue
+        name: Prettier Vue (Docker)
+        entry: docker run --rm -v "${PWD}:/app" -w /app node:22.12.0-alpine3.21 npx prettier --check resources/js
+        language: system
+        files: ^resources/js/.*\.(js|vue)$
+        pass_filenames: false

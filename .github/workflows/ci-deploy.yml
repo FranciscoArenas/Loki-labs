@@ -1,0 +1,150 @@
+name: CI/CD ConstrucKIT
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
+
+jobs:
+  backend-quality-and-tests:
+    name: Pint, PHPStan y PHPUnit
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, pdo_sqlite, bcmath, intl, zip
+          coverage: none
+
+      - name: Instalar dependencias Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Preparar entorno Laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Ejecutar Laravel Pint
+        run: ./vendor/bin/pint --test
+
+      - name: Ejecutar PHPStan / Larastan
+        run: ./vendor/bin/phpstan analyse --memory-limit=512M
+
+      - name: Ejecutar PHPUnit
+        run: php artisan test --log-junit storage/logs/phpunit-report.xml
+
+      - name: Subir reporte JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpunit-report
+          path: storage/logs/phpunit-report.xml
+          if-no-files-found: ignore
+
+  sonarqube:
+    name: Análisis SonarQube (Opcional)
+    needs: backend-quality-and-tests
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Descargar reporte JUnit
+        uses: actions/download-artifact@v4
+        with:
+          name: phpunit-report
+          path: storage/logs
+        continue-on-error: true
+
+      - name: Ejecutar SonarQube Scan
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        uses: sonarsource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+  build-and-deploy-frontend-gcs:
+    name: Build Vue 3 y Deploy a GCS
+    needs: backend-quality-and-tests
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22.12.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: 'npm'
+
+      - name: Instalar dependencias npm
+        run: npm ci
+
+      - name: Validar ESLint y Prettier
+        run: |
+          npm run lint
+          npm run format:check
+
+      - name: Compilar frontend estático (dist/)
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '/api' }}
+        run: npm run build
+
+      - name: Autenticar en Google Cloud (Workload Identity o Service Account)
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          env.GCS_BUCKET_NAME != ''
+        uses: google-github-actions/auth@v2
+        env:
+          GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Configurar gcloud CLI
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          env.GCS_BUCKET_NAME != ''
+        uses: google-github-actions/setup-gcloud@v2
+        env:
+          GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
+
+      - name: Desplegar dist/ a Google Cloud Storage (GCS)
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          env.GCS_BUCKET_NAME != ''
+        env:
+          GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
+        run: |
+          gcloud storage rsync -r --delete-unmatched-destination-objects dist/ gs://${{ secrets.GCS_BUCKET_NAME }}
+
+      - name: Invalidar caché en Cloud CDN (Opcional)
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          env.GCS_BUCKET_NAME != '' &&
+          env.GCP_CDN_URL_MAP != ''
+        env:
+          GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
+          GCP_CDN_URL_MAP: ${{ secrets.GCP_CDN_URL_MAP }}
+        run: |
+          gcloud compute url-maps invalidate-cdn-cache "${{ secrets.GCP_CDN_URL_MAP }}" --path="/*" --async

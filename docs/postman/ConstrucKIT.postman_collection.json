@@ -1,0 +1,248 @@
+{
+  "info": {
+    "_postman_id": "c7b8e1f2-3d4a-4b5c-9e6f-1a2b3c4d5e6f",
+    "name": "ConstrucKIT API - Loki Labs",
+    "description": "Colección de endpoints REST para gestión de flota, cargas de combustible, mantenciones, reportes operacionales y alertas preventivas (>250h).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "equipment_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Autenticación (Sanctum)",
+      "item": [
+        {
+          "name": "Login (obtiene token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@construckit.cl\",\n  \"password\": \"password\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Perfil actual (Me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Equipos (CRUD)",
+      "item": [
+        {
+          "name": "Listar equipos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/equipments",
+              "host": ["{{base_url}}"],
+              "path": ["equipments"]
+            }
+          }
+        },
+        {
+          "name": "Crear equipo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo_interno\": \"EXC-099\",\n  \"tipo\": \"excavadora\",\n  \"patente\": null,\n  \"marca\": \"Caterpillar\",\n  \"modelo\": \"320D2\",\n  \"horometro_actual\": 150.0,\n  \"estado\": \"operativo\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/equipments",
+              "host": ["{{base_url}}"],
+              "path": ["equipments"]
+            }
+          }
+        },
+        {
+          "name": "Ver equipo",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/equipments/{{equipment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["equipments", "{{equipment_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Actualizar equipo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_mantencion\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/equipments/{{equipment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["equipments", "{{equipment_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar equipo",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/equipments/{{equipment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["equipments", "{{equipment_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operación, Reportes y Alertas",
+      "item": [
+        {
+          "name": "Registrar carga de combustible",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha_hora\": \"2026-12-23 10:30:00\",\n  \"litros\": 145.5,\n  \"monto_clp\": 167325,\n  \"horometro\": 1545.0\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/equipments/{{equipment_id}}/fuel-logs",
+              "host": ["{{base_url}}"],
+              "path": ["equipments", "{{equipment_id}}", "fuel-logs"]
+            }
+          }
+        },
+        {
+          "name": "Registrar mantención",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"preventiva\",\n  \"fecha\": \"2026-12-23\",\n  \"horometro\": 1550.0,\n  \"costo_clp\": 590000,\n  \"descripcion\": \"Pauta preventiva 1500h: cambio de aceite y filtros.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/equipments/{{equipment_id}}/maintenances",
+              "host": ["{{base_url}}"],
+              "path": ["equipments", "{{equipment_id}}", "maintenances"]
+            }
+          }
+        },
+        {
+          "name": "Reporte por equipo y rango de fechas",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/equipments/{{equipment_id}}/report?desde=2026-11-01&hasta=2026-12-31",
+              "host": ["{{base_url}}"],
+              "path": ["equipments", "{{equipment_id}}", "report"],
+              "query": [
+                { "key": "desde", "value": "2026-11-01" },
+                { "key": "hasta", "value": "2026-12-31" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Equipos que requieren mantención preventiva (>250h)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/equipments/preventive-alerts",
+              "host": ["{{base_url}}"],
+              "path": ["equipments", "preventive-alerts"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
