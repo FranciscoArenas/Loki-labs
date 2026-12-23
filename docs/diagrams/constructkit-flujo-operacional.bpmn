@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_ConstrucKIT"
+                  targetNamespace="http://construckit.cl/bpmn">
+
+  <bpmn:collaboration id="Collaboration_ConstrucKIT">
+    <bpmn:participant id="Participant_ConstrucKIT" name="Sistema ConstrucKIT - Flota y Mantención" processRef="Process_ConstrucKIT" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_ConstrucKIT" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_ConstrucKIT">
+      <bpmn:lane id="Lane_Operador" name="Operador / Faena">
+        <bpmn:flowNodeRef>StartEvent_Operacion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Login</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CrudEquipos</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RegistrarEvento</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Backend" name="API Laravel 12 + MySQL 8">
+        <bpmn:flowNodeRef>Task_LockHorometro</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_HorometroValido</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Error422</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ActualizarYGuardar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_RegistroOk</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Dashboard" name="Jefe Mantención (Vue 3)">
+        <bpmn:flowNodeRef>StartEvent_Dashboard</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ConsultarReporteAlertas</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Supera250h</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PlanificarPreventiva</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Fin</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="StartEvent_Operacion" name="Inicio faena">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:userTask id="Task_Login" name="Autenticarse con Sanctum (/api/auth/login)">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_CrudEquipos" name="Gestionar equipos (CRUD /api/equipments)">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_RegistrarEvento" name="Registrar carga combustible o mantención">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_LockHorometro" name="DB::transaction + lockForUpdate() en equipo">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gateway_HorometroValido" name="¿Horómetro &gt;= último?">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_NoValido</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Valido</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:endEvent id="EndEvent_Error422" name="HTTP 422">
+      <bpmn:incoming>Flow_NoValido</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="Task_ActualizarYGuardar" name="Guardar registro y actualizar horometro_actual solo si &gt; actual">
+      <bpmn:incoming>Flow_Valido</bpmn:incoming>
+      <bpmn:outgoing>Flow_RegistroOk</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="EndEvent_RegistroOk" name="HTTP 201">
+      <bpmn:incoming>Flow_RegistroOk</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:startEvent id="StartEvent_Dashboard" name="Consulta dashboard">
+      <bpmn:outgoing>Flow_Dash1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:userTask id="Task_ConsultarReporteAlertas" name="Consultar reporte fechas y alertas (&gt;250h)">
+      <bpmn:incoming>Flow_Dash1</bpmn:incoming>
+      <bpmn:outgoing>Flow_Dash2</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="Gateway_Supera250h" name="¿&gt; 250h desde últ. preventiva (o 0)?">
+      <bpmn:incoming>Flow_Dash2</bpmn:incoming>
+      <bpmn:outgoing>Flow_AlertaSi</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AlertaNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:userTask id="Task_PlanificarPreventiva" name="Programar mantención preventiva">
+      <bpmn:incoming>Flow_AlertaSi</bpmn:incoming>
+      <bpmn:outgoing>Flow_Dash3</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:endEvent id="EndEvent_Fin" name="Flota monitoreada">
+      <bpmn:incoming>Flow_AlertaNo</bpmn:incoming>
+      <bpmn:incoming>Flow_Dash3</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_Operacion" targetRef="Task_Login" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Login" targetRef="Task_CrudEquipos" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_CrudEquipos" targetRef="Task_RegistrarEvento" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_RegistrarEvento" targetRef="Task_LockHorometro" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_LockHorometro" targetRef="Gateway_HorometroValido" />
+    <bpmn:sequenceFlow id="Flow_NoValido" name="No" sourceRef="Gateway_HorometroValido" targetRef="EndEvent_Error422" />
+    <bpmn:sequenceFlow id="Flow_Valido" name="Sí" sourceRef="Gateway_HorometroValido" targetRef="Task_ActualizarYGuardar" />
+    <bpmn:sequenceFlow id="Flow_RegistroOk" sourceRef="Task_ActualizarYGuardar" targetRef="EndEvent_RegistroOk" />
+
+    <bpmn:sequenceFlow id="Flow_Dash1" sourceRef="StartEvent_Dashboard" targetRef="Task_ConsultarReporteAlertas" />
+    <bpmn:sequenceFlow id="Flow_Dash2" sourceRef="Task_ConsultarReporteAlertas" targetRef="Gateway_Supera250h" />
+    <bpmn:sequenceFlow id="Flow_AlertaSi" name="Sí" sourceRef="Gateway_Supera250h" targetRef="Task_PlanificarPreventiva" />
+    <bpmn:sequenceFlow id="Flow_AlertaNo" name="No" sourceRef="Gateway_Supera250h" targetRef="EndEvent_Fin" />
+    <bpmn:sequenceFlow id="Flow_Dash3" sourceRef="Task_PlanificarPreventiva" targetRef="EndEvent_Fin" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_ConstrucKIT">
+    <bpmndi:BPMNPlane id="BPMNPlane_ConstrucKIT" bpmnElement="Collaboration_ConstrucKIT">
+      <bpmndi:BPMNShape id="Shape_Participant" bpmnElement="Participant_ConstrucKIT" isHorizontal="true">
+        <dc:Bounds x="80" y="60" width="1340" height="680" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Operador" bpmnElement="Lane_Operador" isHorizontal="true">
+        <dc:Bounds x="110" y="60" width="1310" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Backend" bpmnElement="Lane_Backend" isHorizontal="true">
+        <dc:Bounds x="110" y="230" width="1310" height="270" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Dashboard" bpmnElement="Lane_Dashboard" isHorizontal="true">
+        <dc:Bounds x="110" y="500" width="1310" height="240" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_StartEvent_Operacion" bpmnElement="StartEvent_Operacion">
+        <dc:Bounds x="195" y="122" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="180" y="165" width="70" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Login" bpmnElement="Task_Login">
+        <dc:Bounds x="290" y="100" width="165" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CrudEquipos" bpmnElement="Task_CrudEquipos">
+        <dc:Bounds x="505" y="100" width="165" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RegistrarEvento" bpmnElement="Task_RegistrarEvento">
+        <dc:Bounds x="720" y="100" width="175" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Task_LockHorometro" bpmnElement="Task_LockHorometro">
+        <dc:Bounds x="720" y="380" width="175" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_HorometroValido" bpmnElement="Gateway_HorometroValido" isMarkerVisible="true">
+        <dc:Bounds x="965" y="395" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="945" y="452" width="90" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEvent_Error422" bpmnElement="EndEvent_Error422">
+        <dc:Bounds x="972" y="275" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="955" y="248" width="70" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ActualizarYGuardar" bpmnElement="Task_ActualizarYGuardar">
+        <dc:Bounds x="1100" y="380" width="190" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEvent_RegistroOk" bpmnElement="EndEvent_RegistroOk">
+        <dc:Bounds x="1340" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1325" y="445" width="68" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_StartEvent_Dashboard" bpmnElement="StartEvent_Dashboard">
+        <dc:Bounds x="195" y="592" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="175" y="635" width="80" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ConsultarReporteAlertas" bpmnElement="Task_ConsultarReporteAlertas">
+        <dc:Bounds x="290" y="570" width="195" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_Supera250h" bpmnElement="Gateway_Supera250h" isMarkerVisible="true">
+        <dc:Bounds x="565" y="585" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="530" y="642" width="120" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PlanificarPreventiva" bpmnElement="Task_PlanificarPreventiva">
+        <dc:Bounds x="710" y="520" width="175" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEvent_Fin" bpmnElement="EndEvent_Fin">
+        <dc:Bounds x="972" y="655" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="945" y="698" width="90" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_1" bpmnElement="Flow_1">
+        <di:waypoint x="231" y="140" />
+        <di:waypoint x="290" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2" bpmnElement="Flow_2">
+        <di:waypoint x="455" y="140" />
+        <di:waypoint x="505" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3" bpmnElement="Flow_3">
+        <di:waypoint x="670" y="140" />
+        <di:waypoint x="720" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4" bpmnElement="Flow_4">
+        <di:waypoint x="807" y="180" />
+        <di:waypoint x="807" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5" bpmnElement="Flow_5">
+        <di:waypoint x="895" y="420" />
+        <di:waypoint x="965" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_NoValido" bpmnElement="Flow_NoValido">
+        <di:waypoint x="990" y="395" />
+        <di:waypoint x="990" y="311" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="998" y="345" width="24" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Valido" bpmnElement="Flow_Valido">
+        <di:waypoint x="1015" y="420" />
+        <di:waypoint x="1100" y="420" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1048" y="398" width="20" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_RegistroOk" bpmnElement="Flow_RegistroOk">
+        <di:waypoint x="1290" y="420" />
+        <di:waypoint x="1340" y="420" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_Dash1" bpmnElement="Flow_Dash1">
+        <di:waypoint x="231" y="610" />
+        <di:waypoint x="290" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Dash2" bpmnElement="Flow_Dash2">
+        <di:waypoint x="485" y="610" />
+        <di:waypoint x="565" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_AlertaSi" bpmnElement="Flow_AlertaSi">
+        <di:waypoint x="590" y="585" />
+        <di:waypoint x="590" y="555" />
+        <di:waypoint x="710" y="555" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="635" y="534" width="20" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_AlertaNo" bpmnElement="Flow_AlertaNo">
+        <di:waypoint x="590" y="635" />
+        <di:waypoint x="590" y="673" />
+        <di:waypoint x="972" y="673" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="670" y="652" width="24" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Dash3" bpmnElement="Flow_Dash3">
+        <di:waypoint x="885" y="555" />
+        <di:waypoint x="990" y="555" />
+        <di:waypoint x="990" y="655" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
