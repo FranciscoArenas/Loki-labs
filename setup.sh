@@ -30,6 +30,7 @@ case "${1:-}" in
   --build)
     ensure_env
     docker compose up -d --build app nginx mysql
+    docker compose exec -T app chmod -R 777 storage bootstrap/cache
     docker compose exec -T app composer install --no-interaction
     docker compose exec -T app php artisan key:generate --ansi
     docker compose exec -T app php artisan migrate --seed --force
@@ -39,6 +40,7 @@ case "${1:-}" in
   --up)
     ensure_env
     docker compose up -d app nginx mysql
+    docker compose exec -T app chmod -R 777 storage bootstrap/cache
     ;;
   --down)
     docker compose down
