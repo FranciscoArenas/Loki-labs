@@ -13,6 +13,7 @@ if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
     chown www-data:www-data database/database.sqlite
 fi
 
+php artisan storage:link --force || true
 php artisan migrate --seed --force
 php artisan config:cache
 php artisan route:cache

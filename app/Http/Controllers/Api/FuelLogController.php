@@ -16,7 +16,11 @@ class FuelLogController extends Controller
 
     public function store(StoreFuelLogRequest $request, Equipment $equipment): JsonResponse
     {
-        $fuelLog = $this->horometroService->registerFuelLog($equipment, $request->validated());
+        $fuelLog = $this->horometroService->registerFuelLog(
+            $equipment,
+            $request->validated(),
+            $request->file('comprobante')
+        );
 
         return (new FuelLogResource($fuelLog))
             ->response()
