@@ -69,3 +69,13 @@ export async function fetchPreventiveAlerts() {
     const { data } = await apiClient.get('/equipments/preventive-alerts');
     return data.data;
 }
+
+export async function registerFuelLog(equipmentId, payload) {
+    const { data } = await apiClient.post(`/equipments/${equipmentId}/fuel-logs`, payload);
+    return data.data;
+}
+
+export async function registerMaintenance(equipmentId, payload) {
+    const { data } = await apiClient.post(`/equipments/${equipmentId}/maintenances`, payload);
+    return data.data;
+}
