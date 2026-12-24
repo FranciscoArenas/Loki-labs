@@ -105,24 +105,103 @@ jobs:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '/api' }}
         run: npm run build
 
-      - name: Autenticar en Google Cloud (Workload Identity o Service Account)
+      - name: Autenticar en Google Cloud con Workload Identity
+        id: authenticate-wif
         if: >-
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
-          env.GCS_BUCKET_NAME != ''
+          env.GCS_BUCKET_NAME != '' &&
+          env.GCP_WORKLOAD_IDENTITY_PROVIDER != '' &&
+          env.GCP_SERVICE_ACCOUNT != ''
+        uses: google-github-actions/auth@v2
+        env:
+          GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+        with:
+          workload_identity_provider: ${{ env.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
+
+      - name: Preparar credenciales de Service Account
+        id: prepare-gcp-credentials
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          env.GCS_BUCKET_NAME != '' &&
+          (env.GCP_WORKLOAD_IDENTITY_PROVIDER == '' || env.GCP_SERVICE_ACCOUNT == '') &&
+          env.GCP_SA_KEY != ''
+        env:
+          GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        shell: bash
+        run: |
+          credentials="$(
+            python - <<'PY'
+          import json
+          import os
+
+          raw = os.environ["GCP_SA_KEY"]
+
+          def escape_control_characters(value):
+              normalized = []
+              in_string = False
+              escaped = False
+
+              for character in value:
+                  if not in_string:
+                      normalized.append(character)
+                      if character == '"':
+                          in_string = True
+                  elif escaped:
+                      normalized.append(character)
+                      escaped = False
+                  elif character == "\\":
+                      normalized.append(character)
+                      escaped = True
+                  elif character == '"':
+                      normalized.append(character)
+                      in_string = False
+                  elif ord(character) < 0x20:
+                      normalized.append(f"\\u{ord(character):04x}")
+                  else:
+                      normalized.append(character)
+
+              return "".join(normalized)
+
+          credentials = json.loads(escape_control_characters(raw))
+          print(json.dumps(credentials, separators=(",", ":")))
+          PY
+          )"
+          masked="${credentials//'%'/'%25'}"
+          echo "::add-mask::${masked}"
+          {
+            echo 'credentials_json<<EOF'
+            echo "$credentials"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Autenticar en Google Cloud con Service Account
+        id: authenticate-sa
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          env.GCS_BUCKET_NAME != '' &&
+          steps.prepare-gcp-credentials.outputs.credentials_json != ''
         uses: google-github-actions/auth@v2
         env:
           GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
         with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          credentials_json: ${{ steps.prepare-gcp-credentials.outputs.credentials_json }}
 
       - name: Configurar gcloud CLI
         if: >-
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
-          env.GCS_BUCKET_NAME != ''
+          env.GCS_BUCKET_NAME != '' &&
+          (steps.authenticate-wif.outcome == 'success' ||
+           steps.authenticate-sa.outcome == 'success')
         uses: google-github-actions/setup-gcloud@v2
         env:
           GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
@@ -131,7 +210,9 @@ jobs:
         if: >-
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
-          env.GCS_BUCKET_NAME != ''
+          env.GCS_BUCKET_NAME != '' &&
+          (steps.authenticate-wif.outcome == 'success' ||
+           steps.authenticate-sa.outcome == 'success')
         env:
           GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
         run: |
@@ -142,7 +223,9 @@ jobs:
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
           env.GCS_BUCKET_NAME != '' &&
-          env.GCP_CDN_URL_MAP != ''
+          env.GCP_CDN_URL_MAP != '' &&
+          (steps.authenticate-wif.outcome == 'success' ||
+           steps.authenticate-sa.outcome == 'success')
         env:
           GCS_BUCKET_NAME: ${{ secrets.GCS_BUCKET_NAME }}
           GCP_CDN_URL_MAP: ${{ secrets.GCP_CDN_URL_MAP }}
