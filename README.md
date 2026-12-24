@@ -25,7 +25,8 @@ cd constructkit
 
 El script crea `.env` desde `.env.example` (ya configurado para Docker con `DB_HOST=mysql`), construye las imágenes, levanta `app`, `nginx` y `mysql`, instala dependencias, ejecuta migraciones con datos de prueba y compila el frontend.
 
-- **Aplicación web**: `http://localhost:8000`
+- **Demo en vivo (Cloud Run)**: `https://constructkit-app-914811908462.us-central1.run.app`
+- **Aplicación web local**: `http://localhost:8000`
 - **API base**: `http://localhost:8000/api`
 - **Usuario demo**: `admin@construckit.cl` / `password`
 
@@ -136,7 +137,6 @@ flowchart TB
 - Si mandan una carga o mantención con el mismo horómetro que ya tiene el equipo (`==`), pasa sin problema (a veces cargan combustible y le hacen mantención en el mismo turno). Solo actualizo `horometro_actual` cuando sube (`>`). Si llega un número menor al último guardado, devuelvo 422. Todo va dentro de `DB::transaction` con `lockForUpdate()` para que dos requests al mismo tiempo no se pisen.
 - Cuando en el rango de fechas hay una sola carga o ninguna, la diferencia de horas da 0. Para no tirar división por cero ni mostrar un `0 L/h` mentiroso, el endpoint devuelve `null` y en Vue muestro "Sin variación".
 - En `/api/equipments/preventive-alerts`, si el equipo nunca tuvo una mantención preventiva, parto contando desde 0.
-
 ---
 
 ## Parte 2 - Preguntas cortas

@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import logoConstruckit from './assets/logo-construckit.png';
+import EquipmentManagerCard from './components/EquipmentManagerCard.vue';
 import EquipmentReportCard from './components/EquipmentReportCard.vue';
 import LoginForm from './components/LoginForm.vue';
 import PreventiveAlertsTable from './components/PreventiveAlertsTable.vue';
@@ -8,6 +9,7 @@ import { fetchCurrentUser, getStoredToken, logout, setStoredToken } from './serv
 
 const user = ref(null);
 const checkingSession = ref(true);
+const refreshKey = ref(0);
 
 async function restoreSession() {
     if (!getStoredToken()) {
@@ -38,7 +40,7 @@ onMounted(restoreSession);
         <header class="bg-white border-t-4 border-[#FF8C00] border-b border-slate-200">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <img :src="logoConstruckit" alt="ConstruckIT" class="h-8 w-auto" />
+                    <img :src="logoConstruckit" alt="ConstrucKIT" class="h-8 w-auto" />
                     <span
                         class="hidden sm:inline text-xs font-medium text-slate-500 pl-2 border-l border-slate-200"
                     >
@@ -69,8 +71,9 @@ onMounted(restoreSession);
             <LoginForm v-else-if="!user" @authenticated="(u) => (user = u)" />
 
             <div v-else class="space-y-6">
-                <EquipmentReportCard />
-                <PreventiveAlertsTable />
+                <EquipmentManagerCard @updated="refreshKey++" />
+                <EquipmentReportCard :refresh-key="refreshKey" />
+                <PreventiveAlertsTable :refresh-key="refreshKey" />
             </div>
         </main>
     </div>
