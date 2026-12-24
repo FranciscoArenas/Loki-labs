@@ -24,6 +24,7 @@ class StoreMaintenanceRequest extends FormRequest
             'horometro' => ['required', 'numeric', 'min:0'],
             'costo_clp' => ['required', 'integer', 'min:0'],
             'descripcion' => ['required', 'string', 'min:3'],
+            'comprobante' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ];
     }
 }

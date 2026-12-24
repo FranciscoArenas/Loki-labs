@@ -16,7 +16,11 @@ class MaintenanceController extends Controller
 
     public function store(StoreMaintenanceRequest $request, Equipment $equipment): JsonResponse
     {
-        $maintenance = $this->horometroService->registerMaintenance($equipment, $request->validated());
+        $maintenance = $this->horometroService->registerMaintenance(
+            $equipment,
+            $request->validated(),
+            $request->file('comprobante')
+        );
 
         return (new MaintenanceResource($maintenance))
             ->response()
