@@ -33,6 +33,7 @@ case "${1:-}" in
     docker compose exec -T app chmod -R 777 storage bootstrap/cache
     docker compose exec -T app composer install --no-interaction
     docker compose exec -T app php artisan key:generate --ansi
+    docker compose exec -T app php artisan storage:link --force || true
     docker compose exec -T app php artisan migrate --seed --force
     docker run --rm -v "$PROJECT_DIR:/app" -w /app "$NODE_IMAGE" sh -c "npm ci && npm run build:laravel"
     echo "[OK] ConstrucKIT listo en http://localhost:8000"
