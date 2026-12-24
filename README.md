@@ -168,10 +168,7 @@ flowchart TB
 - Si mandan una carga o mantención con el mismo horómetro que ya tiene el equipo (`==`), pasa sin problema (a veces cargan combustible y le hacen mantención en el mismo turno). Solo actualizo `horometro_actual` cuando sube (`>`). Si llega un número menor al último guardado, devuelvo 422. Todo va dentro de `DB::transaction` con `lockForUpdate()` para que dos requests al mismo tiempo no se pisen.
 - Cuando en el rango de fechas hay una sola carga o ninguna, la diferencia de horas da 0. Para no tirar división por cero ni mostrar un `0 L/h` mentiroso, el endpoint devuelve `null` y en Vue muestro "Sin variación".
 - En `/api/equipments/preventive-alerts`, si el equipo nunca tuvo una mantención preventiva, parto contando desde 0.
-<<<<<<< Updated upstream
-=======
 - Agregué roles (`admin` / `operador`, donde solo `admin` crea/edita/elimina equipos) y adjunto opcional de boletas/facturas (`pdf/jpg/png`, con 3 muestras en [docs/samples](docs/samples)) usando `RECEIPTS_DISK` (`public` por defecto).
->>>>>>> Stashed changes
 ---
 
 ## Parte 2 - Preguntas cortas
