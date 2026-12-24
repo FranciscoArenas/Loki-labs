@@ -1,6 +1,14 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { fetchPreventiveAlerts } from '../services/api';
+import { formatEstado, formatTipo } from '../utils/formatters';
+
+const props = defineProps({
+    refreshKey: {
+        type: Number,
+        default: 0,
+    },
+});
 
 const alerts = ref([]);
 const loading = ref(false);
@@ -20,6 +28,7 @@ async function loadAlerts() {
 }
 
 onMounted(loadAlerts);
+watch(() => props.refreshKey, loadAlerts);
 </script>
 
 <template>
@@ -70,14 +79,14 @@ onMounted(loadAlerts);
                             {{ item.codigo_interno }}
                         </td>
                         <td class="px-4 py-3 text-slate-700">
-                            <span class="capitalize">{{ item.tipo }}</span> · {{ item.marca }}
+                            {{ formatTipo(item.tipo) }} · {{ item.marca }}
                             {{ item.modelo }}
                         </td>
                         <td class="px-4 py-3">
                             <span
                                 class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800"
                             >
-                                {{ item.estado }}
+                                {{ formatEstado(item.estado) }}
                             </span>
                         </td>
                         <td class="px-4 py-3 text-right tabular-nums">

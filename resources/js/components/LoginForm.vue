@@ -28,7 +28,7 @@ async function handleSubmit() {
 <template>
     <div class="max-w-md mx-auto mt-12 bg-white rounded-xl shadow-sm border border-slate-200 p-8">
         <div class="mb-6">
-            <img :src="logoConstruckit" alt="ConstruckIT" class="h-7 w-auto" />
+            <img :src="logoConstruckit" alt="ConstrucKIT" class="h-7 w-auto" />
             <h2 class="mt-4 text-xl font-bold text-[#0A0E27]">Ingreso a Panel Operacional</h2>
             <p class="mt-1 text-sm text-slate-600">
                 Accede con tu cuenta para consultar reportes de consumo y alertas preventivas.

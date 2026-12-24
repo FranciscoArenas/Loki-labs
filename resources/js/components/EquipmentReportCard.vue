@@ -1,6 +1,13 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { fetchEquipmentReport, fetchEquipments } from '../services/api';
+
+const props = defineProps({
+    refreshKey: {
+        type: Number,
+        default: 0,
+    },
+});
 
 const equipments = ref([]);
 const selectedEquipmentId = ref('');
@@ -42,17 +49,20 @@ async function loadReport() {
     }
 }
 
-onMounted(async () => {
+async function loadEquipments() {
     try {
         equipments.value = await fetchEquipments();
-        if (equipments.value.length > 0) {
+        if (equipments.value.length > 0 && !selectedEquipmentId.value) {
             selectedEquipmentId.value = equipments.value[0].id;
             await loadReport();
         }
     } catch (error) {
         errorMessage.value = error?.response?.data?.message || 'No se pudieron cargar los equipos.';
     }
-});
+}
+
+onMounted(loadEquipments);
+watch(() => props.refreshKey, loadEquipments);
 </script>
 
 <template>
@@ -66,8 +76,8 @@ onMounted(async () => {
             </div>
         </div>
 
-        <form class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6" @submit.prevent="loadReport">
-            <div>
+        <form class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6" @submit.prevent="loadReport">
+            <div class="md:col-span-5">
                 <label for="equipment" class="block text-xs font-semibold text-slate-600 mb-1">
                     Equipo
                 </label>
@@ -82,7 +92,7 @@ onMounted(async () => {
                 </select>
             </div>
 
-            <div>
+            <div class="md:col-span-2">
                 <label for="desde" class="block text-xs font-semibold text-slate-600 mb-1">
                     Desde
                 </label>
@@ -95,7 +105,7 @@ onMounted(async () => {
                 />
             </div>
 
-            <div>
+            <div class="md:col-span-2">
                 <label for="hasta" class="block text-xs font-semibold text-slate-600 mb-1">
                     Hasta
                 </label>
@@ -108,7 +118,7 @@ onMounted(async () => {
                 />
             </div>
 
-            <div class="flex items-end">
+            <div class="md:col-span-3 flex items-end">
                 <button
                     type="submit"
                     :disabled="loading || !selectedEquipmentId"

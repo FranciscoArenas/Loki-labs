@@ -58,6 +58,20 @@ export async function fetchEquipments() {
     return data.data;
 }
 
+export async function createEquipment(payload) {
+    const { data } = await apiClient.post('/equipments', payload);
+    return data.data;
+}
+
+export async function updateEquipment(equipmentId, payload) {
+    const { data } = await apiClient.put(`/equipments/${equipmentId}`, payload);
+    return data.data;
+}
+
+export async function deleteEquipment(equipmentId) {
+    await apiClient.delete(`/equipments/${equipmentId}`);
+}
+
 export async function fetchEquipmentReport(equipmentId, desde, hasta) {
     const { data } = await apiClient.get(`/equipments/${equipmentId}/report`, {
         params: { desde, hasta },
