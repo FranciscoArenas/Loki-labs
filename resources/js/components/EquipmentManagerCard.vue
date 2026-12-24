@@ -8,6 +8,13 @@ import {
 } from '../services/api';
 import { formatEstado, formatTipo } from '../utils/formatters';
 
+const props = defineProps({
+    canManage: {
+        type: Boolean,
+        default: true,
+    },
+});
+
 const emit = defineEmits(['updated']);
 
 const equipments = ref([]);
@@ -125,6 +132,7 @@ onMounted(loadEquipments);
                 </p>
             </div>
             <button
+                v-if="props.canManage"
                 type="button"
                 class="rounded-lg bg-[#FF8C00] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E67E00] transition"
                 @click="showForm ? (showForm = false) : openCreate()"
@@ -250,7 +258,9 @@ onMounted(loadEquipments);
                         <th class="px-4 py-2.5 text-left font-semibold">Marca / Modelo</th>
                         <th class="px-4 py-2.5 text-right font-semibold">Horómetro</th>
                         <th class="px-4 py-2.5 text-left font-semibold">Estado</th>
-                        <th class="px-4 py-2.5 text-right font-semibold">Acciones</th>
+                        <th v-if="props.canManage" class="px-4 py-2.5 text-right font-semibold">
+                            Acciones
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -271,7 +281,7 @@ onMounted(loadEquipments);
                                 {{ formatEstado(eq.estado) }}
                             </span>
                         </td>
-                        <td class="px-4 py-2.5 text-right space-x-2">
+                        <td v-if="props.canManage" class="px-4 py-2.5 text-right space-x-2">
                             <button
                                 type="button"
                                 class="text-xs font-semibold text-[#E67E00] hover:underline"

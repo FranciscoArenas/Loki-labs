@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Models\User;
@@ -34,6 +35,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'role' => $user->role->value ?? UserRole::OPERADOR->value,
             ],
         ]);
     }
@@ -56,6 +58,7 @@ class AuthController extends Controller
                 'id' => $user?->id,
                 'name' => $user?->name,
                 'email' => $user?->email,
+                'role' => $user?->role->value ?? UserRole::OPERADOR->value,
             ],
         ]);
     }
