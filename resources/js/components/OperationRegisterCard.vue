@@ -17,6 +17,9 @@ const activeTab = ref('fuel');
 const saving = ref(false);
 const errorMessage = ref('');
 const successMessage = ref('');
+const lastReceiptUrl = ref('');
+const selectedFile = ref(null);
+const fileInputRef = ref(null);
 
 const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
     .toISOString()
@@ -53,37 +56,54 @@ async function loadEquipments() {
     }
 }
 
+function handleFileChange(event) {
+    selectedFile.value = event.target.files?.[0] || null;
+}
+
+function clearSelectedFile() {
+    selectedFile.value = null;
+    if (fileInputRef.value) {
+        fileInputRef.value.value = '';
+    }
+}
+
 async function handleSubmit() {
     if (!selectedEquipmentId.value) return;
     saving.value = true;
     errorMessage.value = '';
     successMessage.value = '';
+    lastReceiptUrl.value = '';
 
     try {
         if (activeTab.value === 'fuel') {
-            await registerFuelLog(selectedEquipmentId.value, {
+            const created = await registerFuelLog(selectedEquipmentId.value, {
                 fecha_hora: fuelForm.value.fecha_hora.replace('T', ' ') + ':00',
                 litros: Number(fuelForm.value.litros),
                 monto_clp: Number(fuelForm.value.monto_clp),
                 horometro: Number(fuelForm.value.horometro),
+                comprobante: selectedFile.value,
             });
+            lastReceiptUrl.value = created.comprobante_url || '';
             successMessage.value = 'Carga de combustible registrada correctamente.';
             fuelForm.value.litros = '';
             fuelForm.value.monto_clp = '';
             fuelForm.value.horometro = '';
         } else {
-            await registerMaintenance(selectedEquipmentId.value, {
+            const created = await registerMaintenance(selectedEquipmentId.value, {
                 tipo: maintenanceForm.value.tipo,
                 fecha: maintenanceForm.value.fecha,
                 horometro: Number(maintenanceForm.value.horometro),
                 costo_clp: Number(maintenanceForm.value.costo_clp),
                 descripcion: maintenanceForm.value.descripcion,
+                comprobante: selectedFile.value,
             });
+            lastReceiptUrl.value = created.comprobante_url || '';
             successMessage.value = 'Mantención registrada correctamente.';
             maintenanceForm.value.horometro = '';
             maintenanceForm.value.costo_clp = '';
             maintenanceForm.value.descripcion = '';
         }
+        clearSelectedFile();
         await loadEquipments();
         emit('registered');
     } catch (error) {
@@ -122,6 +142,7 @@ watch(() => props.refreshKey, loadEquipments);
                         activeTab = 'fuel';
                         errorMessage = '';
                         successMessage = '';
+                        clearSelectedFile();
                     "
                 >
                     Combustible
@@ -138,6 +159,7 @@ watch(() => props.refreshKey, loadEquipments);
                         activeTab = 'maintenance';
                         errorMessage = '';
                         successMessage = '';
+                        clearSelectedFile();
                     "
                 >
                     Mantención
@@ -176,6 +198,15 @@ watch(() => props.refreshKey, loadEquipments);
             class="text-sm text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2 mb-4"
         >
             {{ successMessage }}
+            <a
+                v-if="lastReceiptUrl"
+                :href="lastReceiptUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ml-2 underline font-semibold text-emerald-900"
+            >
+                Ver comprobante
+            </a>
         </p>
 
         <form
@@ -225,6 +256,18 @@ watch(() => props.refreshKey, loadEquipments);
                     required
                     placeholder="1540"
                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#FF8C00] focus:outline-none"
+                />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">
+                    Comprobante / Boleta (opcional: PDF, JPG, PNG)
+                </label>
+                <input
+                    ref="fileInputRef"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    class="w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+                    @change="handleFileChange"
                 />
             </div>
             <div class="flex items-end">
@@ -294,6 +337,18 @@ watch(() => props.refreshKey, loadEquipments);
                     minlength="3"
                     placeholder="Cambio de aceite y filtros de pauta"
                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#FF8C00] focus:outline-none"
+                />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">
+                    Factura / Comprobante (opcional: PDF, JPG, PNG)
+                </label>
+                <input
+                    ref="fileInputRef"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    class="w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+                    @change="handleFileChange"
                 />
             </div>
             <div class="flex items-end">

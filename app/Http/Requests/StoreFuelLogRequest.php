@@ -21,6 +21,7 @@ class StoreFuelLogRequest extends FormRequest
             'litros' => ['required', 'numeric', 'gt:0'],
             'monto_clp' => ['required', 'integer', 'min:0'],
             'horometro' => ['required', 'numeric', 'min:0'],
+            'comprobante' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ];
     }
 }

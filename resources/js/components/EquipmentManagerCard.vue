@@ -1,12 +1,23 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import {
     createEquipment,
     deleteEquipment,
     fetchEquipments,
     updateEquipment,
 } from '../services/api';
-import { formatEstado, formatTipo } from '../utils/formatters';
+import { estadoBadgeClass, formatEstado, formatTipo } from '../utils/formatters';
+
+const props = defineProps({
+    canManage: {
+        type: Boolean,
+        default: true,
+    },
+    refreshKey: {
+        type: Number,
+        default: 0,
+    },
+});
 
 const emit = defineEmits(['updated']);
 
@@ -113,18 +124,20 @@ async function handleDelete(eq) {
 }
 
 onMounted(loadEquipments);
+watch(() => props.refreshKey, loadEquipments);
 </script>
 
 <template>
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <div>
-                <h2 class="text-lg font-bold text-[#0A0E27]">Gestión de Equipos (CRUD)</h2>
+                <h2 class="text-lg font-bold text-[#0A0E27]">Gestión de Equipos</h2>
                 <p class="text-sm text-slate-500">
                     Administra camiones, excavadoras y generadores de la flota.
                 </p>
             </div>
             <button
+                v-if="props.canManage"
                 type="button"
                 class="rounded-lg bg-[#FF8C00] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E67E00] transition"
                 @click="showForm ? (showForm = false) : openCreate()"
@@ -250,7 +263,9 @@ onMounted(loadEquipments);
                         <th class="px-4 py-2.5 text-left font-semibold">Marca / Modelo</th>
                         <th class="px-4 py-2.5 text-right font-semibold">Horómetro</th>
                         <th class="px-4 py-2.5 text-left font-semibold">Estado</th>
-                        <th class="px-4 py-2.5 text-right font-semibold">Acciones</th>
+                        <th v-if="props.canManage" class="px-4 py-2.5 text-right font-semibold">
+                            Acciones
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -266,12 +281,13 @@ onMounted(loadEquipments);
                         </td>
                         <td class="px-4 py-2.5">
                             <span
-                                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800"
+                                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                                :class="estadoBadgeClass(eq.estado)"
                             >
                                 {{ formatEstado(eq.estado) }}
                             </span>
                         </td>
-                        <td class="px-4 py-2.5 text-right space-x-2">
+                        <td v-if="props.canManage" class="px-4 py-2.5 text-right space-x-2">
                             <button
                                 type="button"
                                 class="text-xs font-semibold text-[#E67E00] hover:underline"

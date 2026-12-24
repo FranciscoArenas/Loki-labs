@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property float $horometro
  * @property int $costo_clp
  * @property string $descripcion
+ * @property string|null $comprobante_path
  */
 class Maintenance extends Model
 {
@@ -28,6 +29,7 @@ class Maintenance extends Model
         'horometro',
         'costo_clp',
         'descripcion',
+        'comprobante_path',
     ];
 
     /**
