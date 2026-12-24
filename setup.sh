@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export MSYS_NO_PATHCONV=1
 
 NODE_IMAGE="node:22.12.0-alpine3.21"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HOST_DIR="$(command -v cygpath >/dev/null 2>&1 && cygpath -m "$PROJECT_DIR" || echo "$PROJECT_DIR")"
 
 usage() {
   cat <<EOF
@@ -34,7 +36,7 @@ case "${1:-}" in
     docker compose exec -T app composer install --no-interaction
     docker compose exec -T app php artisan key:generate --ansi
     docker compose exec -T app php artisan migrate --seed --force
-    docker run --rm -v "$PROJECT_DIR:/app" -w /app "$NODE_IMAGE" sh -c "npm ci && npm run build:laravel"
+    docker run --rm -v "$HOST_DIR:/app" -w /app "$NODE_IMAGE" sh -c "npm ci && npm run build:laravel"
     echo "[OK] ConstrucKIT listo en http://localhost:8000"
     ;;
   --up)
@@ -52,7 +54,7 @@ case "${1:-}" in
     docker compose exec -T app ./vendor/bin/pint --test
     docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=512M
     docker compose exec -T app php artisan test
-    docker run --rm -v "$PROJECT_DIR:/app" -w /app "$NODE_IMAGE" sh -c "npm run lint && npm run format:check"
+    docker run --rm -v "$HOST_DIR:/app" -w /app "$NODE_IMAGE" sh -c "npm run lint && npm run format:check"
     ;;
   --sonar)
     docker compose --profile sonar up -d
