@@ -50,9 +50,19 @@ onMounted(restoreSession);
                 </div>
 
                 <div v-if="user" class="flex items-center gap-4">
-                    <span class="text-sm font-medium text-slate-700 hidden sm:inline">{{
-                        user.name
-                    }}</span>
+                    <span class="text-sm font-medium text-slate-700 hidden sm:inline">
+                        {{ user.name }}
+                        <span
+                            class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase"
+                            :class="
+                                user.role === 'admin'
+                                    ? 'bg-[#FF8C00]/15 text-[#E67E00]'
+                                    : 'bg-slate-100 text-slate-700'
+                            "
+                        >
+                            {{ user.role }}
+                        </span>
+                    </span>
                     <button
                         type="button"
                         class="rounded-lg bg-[#0A0E27] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1A1F3A] transition"
@@ -72,7 +82,7 @@ onMounted(restoreSession);
             <LoginForm v-else-if="!user" @authenticated="(u) => (user = u)" />
 
             <div v-else class="space-y-6">
-                <EquipmentManagerCard @updated="refreshKey++" />
+                <EquipmentManagerCard :can-manage="user.role === 'admin'" @updated="refreshKey++" />
                 <OperationRegisterCard :refresh-key="refreshKey" @registered="refreshKey++" />
                 <EquipmentReportCard :refresh-key="refreshKey" />
                 <PreventiveAlertsTable :refresh-key="refreshKey" />
