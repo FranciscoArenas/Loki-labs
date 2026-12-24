@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\EstadoEquipo;
 use App\Enums\TipoEquipo;
 use App\Enums\TipoMantencion;
+use App\Enums\UserRole;
 use App\Models\Equipment;
 use App\Models\FuelLog;
 use App\Models\Maintenance;
@@ -17,19 +18,21 @@ class ConstrucKitSeeder extends Seeder
 {
     public function run(): void
     {
-        User::query()->firstOrCreate(
+        User::query()->updateOrCreate(
             ['email' => 'admin@construckit.cl'],
             [
                 'name' => 'Administrador ConstrucKIT',
                 'password' => Hash::make('password'),
+                'role' => UserRole::ADMIN,
             ]
         );
 
-        User::query()->firstOrCreate(
+        User::query()->updateOrCreate(
             ['email' => 'operador@construckit.cl'],
             [
                 'name' => 'Operador Faena',
                 'password' => Hash::make('password'),
+                'role' => UserRole::OPERADOR,
             ]
         );
 
