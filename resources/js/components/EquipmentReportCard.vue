@@ -59,7 +59,7 @@ onMounted(async () => {
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
             <div>
-                <h2 class="text-lg font-bold text-slate-900">Reporte Operacional por Equipo</h2>
+                <h2 class="text-lg font-bold text-[#0A0E27]">Reporte Operacional por Equipo</h2>
                 <p class="text-sm text-slate-500">
                     Consumo de combustible, costos de mantención y rendimiento horario.
                 </p>
@@ -74,7 +74,7 @@ onMounted(async () => {
                 <select
                     id="equipment"
                     v-model="selectedEquipmentId"
-                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-[#FF8C00] focus:outline-none"
                 >
                     <option v-for="eq in equipments" :key="eq.id" :value="eq.id">
                         {{ eq.codigo_interno }} — {{ eq.marca }} {{ eq.modelo }}
@@ -91,7 +91,7 @@ onMounted(async () => {
                     v-model="desde"
                     type="date"
                     required
-                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#FF8C00] focus:outline-none"
                 />
             </div>
 
@@ -104,7 +104,7 @@ onMounted(async () => {
                     v-model="hasta"
                     type="date"
                     required
-                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#FF8C00] focus:outline-none"
                 />
             </div>
 
@@ -112,7 +112,7 @@ onMounted(async () => {
                 <button
                     type="submit"
                     :disabled="loading || !selectedEquipmentId"
-                    class="w-full rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50 transition"
+                    class="w-full rounded-lg bg-[#FF8C00] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E67E00] disabled:opacity-50 transition"
                 >
                     {{ loading ? 'Consultando...' : 'Consultar reporte' }}
                 </button>
@@ -124,35 +124,35 @@ onMounted(async () => {
         </p>
 
         <div v-if="report" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="rounded-lg bg-slate-50 border border-slate-200 p-4">
+            <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 p-4">
                 <p class="text-xs font-medium text-slate-500 uppercase">Litros totales</p>
-                <p class="mt-1 text-2xl font-bold text-slate-900">{{ report.litros_totales }} L</p>
+                <p class="mt-1 text-2xl font-bold text-[#0A0E27]">{{ report.litros_totales }} L</p>
             </div>
 
-            <div class="rounded-lg bg-slate-50 border border-slate-200 p-4">
+            <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 p-4">
                 <p class="text-xs font-medium text-slate-500 uppercase">Gasto combustible</p>
-                <p class="mt-1 text-2xl font-bold text-slate-900">
+                <p class="mt-1 text-2xl font-bold text-[#0A0E27]">
                     {{ formatClp(report.gasto_combustible_clp) }}
                 </p>
             </div>
 
-            <div class="rounded-lg bg-slate-50 border border-slate-200 p-4">
+            <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 p-4">
                 <p class="text-xs font-medium text-slate-500 uppercase">Gasto mantenciones</p>
-                <p class="mt-1 text-2xl font-bold text-slate-900">
+                <p class="mt-1 text-2xl font-bold text-[#0A0E27]">
                     {{ formatClp(report.gasto_mantenciones_clp) }}
                 </p>
             </div>
 
-            <div class="rounded-lg bg-amber-50 border border-amber-200 p-4">
-                <p class="text-xs font-medium text-amber-800 uppercase">Rendimiento promedio</p>
-                <p class="mt-1 text-2xl font-bold text-slate-900">
+            <div class="rounded-lg bg-[#FFFBF7] border border-[#FF8C00]/40 p-4">
+                <p class="text-xs font-medium text-[#E67E00] uppercase">Rendimiento promedio</p>
+                <p class="mt-1 text-2xl font-bold text-[#0A0E27]">
                     {{
                         report.rendimiento_litros_hora !== null
                             ? `${report.rendimiento_litros_hora} L/h`
                             : 'Sin variación'
                     }}
                 </p>
-                <p class="mt-0.5 text-xs text-amber-700">Horas de uso: {{ report.horas_uso }} h</p>
+                <p class="mt-0.5 text-xs text-slate-600">Horas de uso: {{ report.horas_uso }} h</p>
             </div>
         </div>
     </section>

@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import logoConstruckit from './assets/logo-construckit.png';
 import EquipmentReportCard from './components/EquipmentReportCard.vue';
 import LoginForm from './components/LoginForm.vue';
 import PreventiveAlertsTable from './components/PreventiveAlertsTable.vue';
@@ -33,28 +34,25 @@ onMounted(restoreSession);
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-50 text-slate-900">
-        <header class="bg-slate-900 text-white border-b border-slate-800">
+    <div class="min-h-screen bg-[#FFFBF7] text-[#0F172A]">
+        <header class="bg-white border-t-4 border-[#FF8C00] border-b border-slate-200">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-3">
+                    <img :src="logoConstruckit" alt="ConstruckIT" class="h-8 w-auto" />
                     <span
-                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-slate-950 font-black text-sm"
+                        class="hidden sm:inline text-xs font-medium text-slate-500 pl-2 border-l border-slate-200"
                     >
-                        CK
+                        Control de Flota &amp; Mantención
                     </span>
-                    <div>
-                        <span class="font-bold tracking-tight text-base">ConstrucKIT</span>
-                        <span class="hidden sm:inline text-xs text-slate-400 ml-2">
-                            Control de Flota &amp; Mantención
-                        </span>
-                    </div>
                 </div>
 
                 <div v-if="user" class="flex items-center gap-4">
-                    <span class="text-sm text-slate-300 hidden sm:inline">{{ user.name }}</span>
+                    <span class="text-sm font-medium text-slate-700 hidden sm:inline">{{
+                        user.name
+                    }}</span>
                     <button
                         type="button"
-                        class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
+                        class="rounded-lg bg-[#0A0E27] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1A1F3A] transition"
                         @click="handleLogout"
                     >
                         Cerrar sesión
