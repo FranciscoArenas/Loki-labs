@@ -84,12 +84,28 @@ export async function fetchPreventiveAlerts() {
     return data.data;
 }
 
+function toFormData(payload) {
+    const formData = new FormData();
+    Object.entries(payload).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '') {
+            formData.append(key, value);
+        }
+    });
+    return formData;
+}
+
 export async function registerFuelLog(equipmentId, payload) {
-    const { data } = await apiClient.post(`/equipments/${equipmentId}/fuel-logs`, payload);
+    const body = payload instanceof FormData ? payload : toFormData(payload);
+    const { data } = await apiClient.post(`/equipments/${equipmentId}/fuel-logs`, body, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return data.data;
 }
 
 export async function registerMaintenance(equipmentId, payload) {
-    const { data } = await apiClient.post(`/equipments/${equipmentId}/maintenances`, payload);
+    const body = payload instanceof FormData ? payload : toFormData(payload);
+    const { data } = await apiClient.post(`/equipments/${equipmentId}/maintenances`, body, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return data.data;
 }

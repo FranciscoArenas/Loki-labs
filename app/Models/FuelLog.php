@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property float $litros
  * @property int $monto_clp
  * @property float $horometro
+ * @property string|null $comprobante_path
  */
 class FuelLog extends Model
 {
@@ -25,6 +26,7 @@ class FuelLog extends Model
         'litros',
         'monto_clp',
         'horometro',
+        'comprobante_path',
     ];
 
     /**

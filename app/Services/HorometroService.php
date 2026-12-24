@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Equipment;
 use App\Models\FuelLog;
 use App\Models\Maintenance;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,9 +17,12 @@ class HorometroService
      *
      * @param  array<string, mixed>  $data
      */
-    public function registerFuelLog(Equipment $equipment, array $data): FuelLog
-    {
-        return DB::transaction(function () use ($equipment, $data): FuelLog {
+    public function registerFuelLog(
+        Equipment $equipment,
+        array $data,
+        ?UploadedFile $comprobante = null
+    ): FuelLog {
+        return DB::transaction(function () use ($equipment, $data, $comprobante): FuelLog {
             $lockedEquipment = Equipment::query()
                 ->whereKey($equipment->getKey())
                 ->lockForUpdate()
@@ -25,7 +30,10 @@ class HorometroService
 
             $this->validateAndAdvanceHorometro($lockedEquipment, (float) $data['horometro']);
 
-            return $lockedEquipment->fuelLogs()->create($data);
+            $payload = Arr::except($data, ['comprobante']);
+            $payload['comprobante_path'] = $this->storeReceipt($comprobante, 'comprobantes/combustible');
+
+            return $lockedEquipment->fuelLogs()->create($payload);
         });
     }
 
@@ -34,9 +42,12 @@ class HorometroService
      *
      * @param  array<string, mixed>  $data
      */
-    public function registerMaintenance(Equipment $equipment, array $data): Maintenance
-    {
-        return DB::transaction(function () use ($equipment, $data): Maintenance {
+    public function registerMaintenance(
+        Equipment $equipment,
+        array $data,
+        ?UploadedFile $comprobante = null
+    ): Maintenance {
+        return DB::transaction(function () use ($equipment, $data, $comprobante): Maintenance {
             $lockedEquipment = Equipment::query()
                 ->whereKey($equipment->getKey())
                 ->lockForUpdate()
@@ -44,8 +55,26 @@ class HorometroService
 
             $this->validateAndAdvanceHorometro($lockedEquipment, (float) $data['horometro']);
 
-            return $lockedEquipment->maintenances()->create($data);
+            $payload = Arr::except($data, ['comprobante']);
+            $payload['comprobante_path'] = $this->storeReceipt($comprobante, 'comprobantes/mantenciones');
+
+            return $lockedEquipment->maintenances()->create($payload);
         });
+    }
+
+    /**
+     * Almacena el comprobante solo después de validar el horómetro para no dejar archivos huérfanos.
+     */
+    private function storeReceipt(?UploadedFile $comprobante, string $directory): ?string
+    {
+        if (! $comprobante) {
+            return null;
+        }
+
+        $disk = (string) config('filesystems.receipts_disk', 'public');
+        $path = $comprobante->store($directory, $disk);
+
+        return $path !== false ? $path : null;
     }
 
     /**
