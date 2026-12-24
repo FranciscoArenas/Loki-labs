@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { fetchEquipmentReport, fetchEquipments } from '../services/api';
 
 const props = defineProps({
@@ -21,12 +21,61 @@ const report = ref(null);
 const loading = ref(false);
 const errorMessage = ref('');
 
+const costBreakdown = computed(() => {
+    if (!report.value) {
+        return { fuelPct: 0, maintenancePct: 0, total: 0 };
+    }
+    const fuel = Number(report.value.gasto_combustible_clp || 0);
+    const maintenance = Number(report.value.gasto_mantenciones_clp || 0);
+    const total = fuel + maintenance;
+    if (total <= 0) {
+        return { fuelPct: 0, maintenancePct: 0, total: 0 };
+    }
+    return {
+        fuelPct: Math.round((fuel / total) * 100),
+        maintenancePct: Math.round((maintenance / total) * 100),
+        total,
+    };
+});
+
 function formatClp(amount) {
     return new Intl.NumberFormat('es-CL', {
         style: 'currency',
         currency: 'CLP',
         maximumFractionDigits: 0,
     }).format(amount ?? 0);
+}
+
+function exportCsv() {
+    if (!report.value) return;
+    const headers = [
+        'codigo_interno',
+        'desde',
+        'hasta',
+        'litros_totales',
+        'gasto_combustible_clp',
+        'gasto_mantenciones_clp',
+        'horas_uso',
+        'rendimiento_litros_hora',
+    ];
+    const row = [
+        report.value.codigo_interno,
+        report.value.desde,
+        report.value.hasta,
+        report.value.litros_totales,
+        report.value.gasto_combustible_clp,
+        report.value.gasto_mantenciones_clp,
+        report.value.horas_uso,
+        report.value.rendimiento_litros_hora ?? 'Sin variacion',
+    ];
+    const csv = `\uFEFF${headers.join(',')}\n${row.join(',')}\n`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `reporte-${report.value.codigo_interno}-${report.value.desde}-${report.value.hasta}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
 }
 
 async function loadReport() {
@@ -118,13 +167,21 @@ watch(() => props.refreshKey, loadEquipments);
                 />
             </div>
 
-            <div class="md:col-span-3 flex items-end">
+            <div class="md:col-span-3 flex items-end gap-2">
                 <button
                     type="submit"
                     :disabled="loading || !selectedEquipmentId"
-                    class="w-full rounded-lg bg-[#FF8C00] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E67E00] disabled:opacity-50 transition"
+                    class="flex-1 rounded-lg bg-[#FF8C00] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E67E00] disabled:opacity-50 transition"
                 >
-                    {{ loading ? 'Consultando...' : 'Consultar reporte' }}
+                    {{ loading ? 'Consultando...' : 'Consultar' }}
+                </button>
+                <button
+                    type="button"
+                    :disabled="!report"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0A0E27] hover:bg-slate-50 disabled:opacity-40 transition"
+                    @click="exportCsv"
+                >
+                    Exportar CSV
                 </button>
             </div>
         </form>
@@ -163,6 +220,48 @@ watch(() => props.refreshKey, loadEquipments);
                     }}
                 </p>
                 <p class="mt-0.5 text-xs text-slate-600">Horas de uso: {{ report.horas_uso }} h</p>
+            </div>
+        </div>
+
+        <div
+            v-if="report"
+            class="mt-6 rounded-lg bg-[#F8FAFC] border border-slate-200 p-4 space-y-3"
+        >
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+                <span>Distribución de gastos del período</span>
+                <span class="text-[#0A0E27]">Total: {{ formatClp(costBreakdown.total) }}</span>
+            </div>
+
+            <div class="space-y-2">
+                <div>
+                    <div class="flex justify-between text-xs text-slate-600 mb-1">
+                        <span>Combustible ({{ costBreakdown.fuelPct }}%)</span>
+                        <span class="font-medium text-[#0A0E27]">
+                            {{ formatClp(report.gasto_combustible_clp) }}
+                        </span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                        <div
+                            class="h-full bg-[#FF8C00] transition-all duration-300"
+                            :style="{ width: `${costBreakdown.fuelPct}%` }"
+                        ></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs text-slate-600 mb-1">
+                        <span>Mantenciones ({{ costBreakdown.maintenancePct }}%)</span>
+                        <span class="font-medium text-[#0A0E27]">
+                            {{ formatClp(report.gasto_mantenciones_clp) }}
+                        </span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                        <div
+                            class="h-full bg-[#0A0E27] transition-all duration-300"
+                            :style="{ width: `${costBreakdown.maintenancePct}%` }"
+                        ></div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
