@@ -4,6 +4,7 @@ import logoConstruckit from './assets/logo-construckit.png';
 import EquipmentManagerCard from './components/EquipmentManagerCard.vue';
 import EquipmentReportCard from './components/EquipmentReportCard.vue';
 import LoginForm from './components/LoginForm.vue';
+import OperationRegisterCard from './components/OperationRegisterCard.vue';
 import PreventiveAlertsTable from './components/PreventiveAlertsTable.vue';
 import { fetchCurrentUser, getStoredToken, logout, setStoredToken } from './services/api';
 
@@ -72,6 +73,7 @@ onMounted(restoreSession);
 
             <div v-else class="space-y-6">
                 <EquipmentManagerCard @updated="refreshKey++" />
+                <OperationRegisterCard :refresh-key="refreshKey" @registered="refreshKey++" />
                 <EquipmentReportCard :refresh-key="refreshKey" />
                 <PreventiveAlertsTable :refresh-key="refreshKey" />
             </div>
