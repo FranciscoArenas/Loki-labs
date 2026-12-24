@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue';
 import { fetchPreventiveAlerts } from '../services/api';
-import { formatEstado, formatTipo } from '../utils/formatters';
+import { estadoBadgeClass, formatEstado, formatTipo } from '../utils/formatters';
 
 const props = defineProps({
     refreshKey: {
@@ -84,7 +84,8 @@ watch(() => props.refreshKey, loadAlerts);
                         </td>
                         <td class="px-4 py-3">
                             <span
-                                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800"
+                                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                                :class="estadoBadgeClass(item.estado)"
                             >
                                 {{ formatEstado(item.estado) }}
                             </span>
