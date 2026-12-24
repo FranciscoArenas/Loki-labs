@@ -3,11 +3,13 @@ import { onMounted, ref } from 'vue';
 import logoConstruckit from './assets/logo-construckit.png';
 import EquipmentReportCard from './components/EquipmentReportCard.vue';
 import LoginForm from './components/LoginForm.vue';
+import OperationRegisterCard from './components/OperationRegisterCard.vue';
 import PreventiveAlertsTable from './components/PreventiveAlertsTable.vue';
 import { fetchCurrentUser, getStoredToken, logout, setStoredToken } from './services/api';
 
 const user = ref(null);
 const checkingSession = ref(true);
+const refreshKey = ref(0);
 
 async function restoreSession() {
     if (!getStoredToken()) {
@@ -69,6 +71,7 @@ onMounted(restoreSession);
             <LoginForm v-else-if="!user" @authenticated="(u) => (user = u)" />
 
             <div v-else class="space-y-6">
+                <OperationRegisterCard :refresh-key="refreshKey" @registered="refreshKey++" />
                 <EquipmentReportCard />
                 <PreventiveAlertsTable />
             </div>
