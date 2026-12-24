@@ -90,7 +90,11 @@ onMounted(restoreSession);
             <LoginForm v-else-if="!user" @authenticated="(u) => (user = u)" />
 
             <div v-else class="space-y-6">
-                <EquipmentManagerCard :can-manage="user.role === 'admin'" :refresh-key="refreshKey" @updated="refreshKey++" />
+                <EquipmentManagerCard
+                    :can-manage="user.role === 'admin'"
+                    :refresh-key="refreshKey"
+                    @updated="refreshKey++"
+                />
                 <OperationRegisterCard :refresh-key="refreshKey" @registered="refreshKey++" />
                 <EquipmentReportCard :refresh-key="refreshKey" />
                 <PreventiveAlertsTable :refresh-key="refreshKey" />

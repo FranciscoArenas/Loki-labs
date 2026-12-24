@@ -9,16 +9,13 @@ import {
 import { estadoBadgeClass, formatEstado, formatTipo } from '../utils/formatters';
 
 const props = defineProps({
-    refreshKey: {
-        type: Number,
-        default: 0,
-    },
-});
-
-const props = defineProps({
     canManage: {
         type: Boolean,
         default: true,
+    },
+    refreshKey: {
+        type: Number,
+        default: 0,
     },
 });
 
