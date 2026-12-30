@@ -25,13 +25,17 @@ class EquipmentFactory extends Factory
             TipoEquipo::CAMION->value => ['Volvo', 'Mercedes-Benz', 'Scania'],
             TipoEquipo::EXCAVADORA->value => ['Caterpillar', 'Komatsu', 'Hyundai'],
             TipoEquipo::GENERADOR->value => ['Cummins', 'Perkins', 'Atlas Copco'],
+            TipoEquipo::MINICARGADOR->value => ['Bobcat', 'Caterpillar', 'John Deere'],
         ];
 
         $modelosPorTipo = [
             TipoEquipo::CAMION->value => ['FMX 460', 'Actros 3344', 'G450 XT'],
             TipoEquipo::EXCAVADORA->value => ['320D', 'PC210LC', 'HX220L'],
             TipoEquipo::GENERADOR->value => ['C150D5', 'P110-3', 'QAS 150'],
+            TipoEquipo::MINICARGADOR->value => ['S650', 'T590', 'L85'],
         ];
+
+        $Cost
 
         return [
             'codigo_interno' => strtoupper(substr($tipo->value, 0, 3)).'-'.fake()->unique()->numberBetween(100, 999),
