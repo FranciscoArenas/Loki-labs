@@ -23,18 +23,30 @@ const errorMessage = ref('');
 
 const costBreakdown = computed(() => {
     if (!report.value) {
-        return { fuelPct: 0, maintenancePct: 0, total: 0 };
+        return { fuelPct: 0, maintenancePct: 0, total: 0, costPerHour: 0 };
     }
     const fuel = Number(report.value.gasto_combustible_clp || 0);
     const maintenance = Number(report.value.gasto_mantenciones_clp || 0);
-    const total = fuel + maintenance;
+    const total =
+        report.value.gasto_total_clp !== null && report.value.gasto_total_clp !== undefined
+            ? Number(report.value.gasto_total_clp)
+            : fuel + maintenance;
+    const hours = Number(report.value.horas_uso || 0);
+    const costPerHour =
+        report.value.costo_total_hora_clp !== null &&
+        report.value.costo_total_hora_clp !== undefined
+            ? Number(report.value.costo_total_hora_clp)
+            : hours > 0
+              ? Math.round((total / hours) * 100) / 100
+              : 0;
     if (total <= 0) {
-        return { fuelPct: 0, maintenancePct: 0, total: 0 };
+        return { fuelPct: 0, maintenancePct: 0, total: 0, costPerHour };
     }
     return {
         fuelPct: Math.round((fuel / total) * 100),
         maintenancePct: Math.round((maintenance / total) * 100),
         total,
+        costPerHour,
     };
 });
 
@@ -57,6 +69,8 @@ function exportCsv() {
         'gasto_mantenciones_clp',
         'horas_uso',
         'rendimiento_litros_hora',
+        'gasto_total_clp',
+        'costo_total_hora_clp',
     ];
     const row = [
         report.value.codigo_interno,
@@ -67,6 +81,8 @@ function exportCsv() {
         report.value.gasto_mantenciones_clp,
         report.value.horas_uso,
         report.value.rendimiento_litros_hora ?? 'Sin variacion',
+        costBreakdown.value.total,
+        costBreakdown.value.costPerHour,
     ];
     const csv = `\uFEFF${headers.join(',')}\n${row.join(',')}\n`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -190,7 +206,7 @@ watch(() => props.refreshKey, loadEquipments);
             {{ errorMessage }}
         </p>
 
-        <div v-if="report" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div v-if="report" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
             <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 p-4">
                 <p class="text-xs font-medium text-slate-500 uppercase">Litros totales</p>
                 <p class="mt-1 text-2xl font-bold text-[#0A0E27]">{{ report.litros_totales }} L</p>
@@ -209,7 +225,19 @@ watch(() => props.refreshKey, loadEquipments);
                     {{ formatClp(report.gasto_mantenciones_clp) }}
                 </p>
             </div>
-
+            <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 p-4">
+                <p class="text-xs font-medium text-slate-500 uppercase">Gasto total</p>
+                <p class="mt-1 text-2xl font-bold text-[#0A0E27]">
+                    {{ formatClp(costBreakdown.total) }}
+                </p>
+            </div>
+            <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 p-4">
+                <p class="text-xs font-medium text-slate-500 uppercase">Costo total por hora</p>
+                <p class="mt-1 text-2xl font-bold text-[#0A0E27]">
+                    {{ formatClp(costBreakdown.costPerHour) }}
+                </p>
+                <p class="mt-0.5 text-xs text-slate-600">CLP/h</p>
+            </div>
             <div class="rounded-lg bg-[#FFFBF7] border border-[#FF8C00]/40 p-4">
                 <p class="text-xs font-medium text-[#E67E00] uppercase">Rendimiento promedio</p>
                 <p class="mt-1 text-2xl font-bold text-[#0A0E27]">
@@ -244,7 +272,7 @@ watch(() => props.refreshKey, loadEquipments);
                         <div
                             class="h-full bg-[#FF8C00] transition-all duration-300"
                             :style="{ width: `${costBreakdown.fuelPct}%` }"
-                        ></div>
+                        />
                     </div>
                 </div>
 
@@ -259,7 +287,7 @@ watch(() => props.refreshKey, loadEquipments);
                         <div
                             class="h-full bg-[#0A0E27] transition-all duration-300"
                             :style="{ width: `${costBreakdown.maintenancePct}%` }"
-                        ></div>
+                        />
                     </div>
                 </div>
             </div>

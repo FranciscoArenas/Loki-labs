@@ -46,6 +46,11 @@ class EquipmentReportService
             ? round($litrosTotales / $horasUso, 2)
             : null;
 
+        $gastoTotalClp = $gastoCombustibleClp + $maintenanceTotalClp;
+        $costoTotalHoraClp = $horasUso > 0
+            ? round($gastoTotalClp / $horasUso, 2)
+            : 0.0;
+
         return [
             'equipment_id' => $equipment->getKey(),
             'codigo_interno' => $equipment->codigo_interno,
@@ -54,6 +59,8 @@ class EquipmentReportService
             'litros_totales' => $litrosTotales,
             'gasto_combustible_clp' => $gastoCombustibleClp,
             'gasto_mantenciones_clp' => $maintenanceTotalClp,
+            'gasto_total_clp' => $gastoTotalClp,
+            'costo_total_hora_clp' => $costoTotalHoraClp,
             'horas_uso' => $horasUso,
             'rendimiento_litros_hora' => $rendimientoLitrosHora,
         ];

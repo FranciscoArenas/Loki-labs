@@ -57,6 +57,8 @@ class EquipmentReportAndPreventiveTest extends TestCase
             ->assertJsonPath('data.litros_totales', 300)
             ->assertJsonPath('data.gasto_combustible_clp', 350000)
             ->assertJsonPath('data.gasto_mantenciones_clp', 450000)
+            ->assertJsonPath('data.gasto_total_clp', 800000)
+            ->assertJsonPath('data.costo_total_hora_clp', 8000)
             ->assertJsonPath('data.horas_uso', 100)
             ->assertJsonPath('data.rendimiento_litros_hora', 3);
     }
@@ -79,6 +81,7 @@ class EquipmentReportAndPreventiveTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.litros_totales', 90)
             ->assertJsonPath('data.horas_uso', 0)
+            ->assertJsonPath('data.costo_total_hora_clp', 0)
             ->assertJsonPath('data.rendimiento_litros_hora', null);
     }
 
