@@ -79,4 +79,21 @@ class EquipmentCrudTest extends TestCase
             ->assertNotFound()
             ->assertJsonStructure(['message']);
     }
+
+    public function test_update_rejects_lower_horometro_than_current_value(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $equipment = Equipment::factory()->create([
+            'horometro_actual' => 1000.00,
+        ]);
+
+        $response = $this->putJson("/api/equipments/{$equipment->id}", [
+            'horometro_actual' => 950.00,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['horometro_actual']);
+
+        $this->assertEquals(1000.00, $equipment->fresh()->horometro_actual);
+    }
 }
