@@ -25,6 +25,7 @@ class EquipmentResource extends JsonResource
             'estado' => $this->estado->value,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+            'threshold_hours' => $this->threshold_hours,
         ];
     }
 }

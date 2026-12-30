@@ -32,6 +32,7 @@ class Equipment extends Model
         'modelo',
         'horometro_actual',
         'estado',
+        'threshold_hours',
     ];
 
     /**

@@ -21,7 +21,8 @@ class EquipmentReportController extends Controller
         $report = $this->reportService->generateReport(
             $equipment,
             $validated['desde'],
-            $validated['hasta']
+            $validated['hasta'],
+            $validated['threshold_hours'] ?? 250.0,
         );
 
         return response()->json(['data' => $report]);

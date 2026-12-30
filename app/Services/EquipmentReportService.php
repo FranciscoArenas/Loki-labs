@@ -46,6 +46,8 @@ class EquipmentReportService
             ? round($litrosTotales / $horasUso, 2)
             : null;
 
+        $gastoTotalClp = $gastoCombustibleClp + $maintenanceTotalClp;
+
         return [
             'equipment_id' => $equipment->getKey(),
             'codigo_interno' => $equipment->codigo_interno,
@@ -54,6 +56,7 @@ class EquipmentReportService
             'litros_totales' => $litrosTotales,
             'gasto_combustible_clp' => $gastoCombustibleClp,
             'gasto_mantenciones_clp' => $maintenanceTotalClp,
+            'gasto_total_clp' => $gastoTotalClp,
             'horas_uso' => $horasUso,
             'rendimiento_litros_hora' => $rendimientoLitrosHora,
         ];
@@ -83,5 +86,12 @@ class EquipmentReportService
                 return ($equipment->horometro_actual - $ultimoPreventivo) > $thresholdHours;
             })
             ->values();
+    }
+
+    public function equipmentsBelowThreshold(float $thresholdHours = 250.0): Collection
+    {
+        return Equipment::query()
+            ->where('threshold_hours', '<', $thresholdHours)
+            ->get();
     }
 }

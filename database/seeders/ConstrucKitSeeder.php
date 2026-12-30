@@ -133,6 +133,19 @@ class ConstrucKitSeeder extends Seeder
         ], [
             ['days_ago' => 35, 'tipo' => TipoMantencion::PREVENTIVA, 'horometro' => 500.00, 'costo_clp' => 540000, 'descripcion' => 'Pauta 500h: lubricación chasis, frenos y filtros.'],
         ]);
+
+        // 6. Camión: nuevo equipo con horómetro actual de 1000h
+        Equipment::query()->updateOrCreate(
+            ['codigo_interno' => 'CAM-003'],
+            [
+                'tipo' => TipoEquipo::CAMION,
+                'patente' => null,
+                'marca' => 'Volvo',
+                'modelo' => 'FMX 460',
+                'horometro_actual' => 1000.00,
+                'estado' => EstadoEquipo::OPERATIVO,
+            ]
+        );
     }
 
     /**
