@@ -19,7 +19,6 @@ class EquipmentReportRequest extends FormRequest
         return [
             'desde' => ['required', 'date'],
             'hasta' => ['required', 'date', 'after_or_equal:desde'],
-            'threshold_hours' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 }
